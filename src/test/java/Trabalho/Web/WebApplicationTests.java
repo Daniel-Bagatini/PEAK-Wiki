@@ -2,6 +2,8 @@ package Trabalho.Web;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -172,6 +174,179 @@ class WebApplicationTests {
 		mockMvc.perform(get("/images/biome-pages/alpes/imgRectangle7.svg"))
 				.andExpect(status().isOk())
 				.andExpect(content().contentTypeCompatibleWith(MediaType.valueOf("image/svg+xml")));
+	}
+
+	@Test
+	void rendersProvidedTickImageInTropicoNaturalFoods() throws Exception {
+		mockMvc.perform(get("/biomas/tropico"))
+				.andExpect(status().isOk())
+				.andExpect(content().string(containsString(
+						"src=\"/images/biome-pages/tropico/carrapato.webp\"")));
+		mockMvc.perform(get("/images/biome-pages/tropico/carrapato.webp"))
+				.andExpect(status().isOk())
+				.andExpect(content().contentTypeCompatibleWith(MediaType.valueOf("image/webp")));
+	}
+
+	@Test
+	void rendersMesaHazardImagesInRequestedPositions() throws Exception {
+		String html = mockMvc.perform(get("/biomas/mesa"))
+				.andExpect(status().isOk())
+				.andReturn()
+				.getResponse()
+				.getContentAsString();
+		String[][] imageTitlePairs = {
+				{ "imgImage220.webp", "Cactos" },
+				{ "imgImage253.webp", "Capins do deserto" },
+				{ "imgImage254.webp", "Tornado" },
+				{ "imgImage265.webp", "Formiga-leão" },
+				{ "imgImage267.webp", "Dinamite" }
+		};
+
+		for (String[] pair : imageTitlePairs) {
+			Matcher articles = Pattern.compile("(?s)<article class=\"danger-row\">.*?</article>").matcher(html);
+			boolean foundPair = false;
+			while (articles.find()) {
+				String article = articles.group();
+				if (article.contains(pair[0]) && article.contains(pair[1])) {
+					foundPair = true;
+					break;
+				}
+			}
+			assertTrue(foundPair, pair[0] + " deve aparecer no perigo " + pair[1]);
+		}
+	}
+
+	@Test
+	void rendersRequestedTropicoHazardImagesAndRemovesDangerousPlants() throws Exception {
+		String html = mockMvc.perform(get("/biomas/tropico"))
+				.andExpect(status().isOk())
+				.andReturn()
+				.getResponse()
+				.getContentAsString();
+		String[][] imageTitlePairs = {
+				{ "imgImage268.webp", "Tubos de lava" },
+				{ "imgImage265.webp", "Hera venenosa" },
+				{ "imgImage266.webp", "Espinhos gigantes" },
+				{ "imgImage254.webp", "Vagens venenosas" }
+		};
+
+		for (String[] pair : imageTitlePairs) {
+			Matcher articles = Pattern.compile("(?s)<article class=\"danger-row\">.*?</article>").matcher(html);
+			boolean foundPair = false;
+			while (articles.find()) {
+				String article = articles.group();
+				if (article.contains(pair[0]) && article.contains(pair[1])) {
+					foundPair = true;
+					break;
+				}
+			}
+			assertTrue(foundPair, pair[0] + " deve aparecer no perigo " + pair[1]);
+		}
+		assertFalse(html.contains("Plantas perigosas"));
+		assertTrue(html.contains("Vagens venenosas"));
+	}
+
+	@Test
+	void rendersSwappedMonsteraAndPoisonousBombMushroomImages() throws Exception {
+		String html = mockMvc.perform(get("/biomas/tropico"))
+				.andExpect(status().isOk())
+				.andReturn()
+				.getResponse()
+				.getContentAsString();
+		String[][] imageTitlePairs = {
+				{ "imgImage74.webp", "Monstera" },
+				{ "imgImage253.webp", "Cogumelo-bomba venenoso" }
+		};
+
+		for (String[] pair : imageTitlePairs) {
+			Matcher articles = Pattern.compile("(?s)<article class=\"danger-row\">.*?</article>").matcher(html);
+			boolean foundPair = false;
+			while (articles.find()) {
+				String article = articles.group();
+				if (article.contains(pair[0]) && article.contains(pair[1])) {
+					foundPair = true;
+					break;
+				}
+			}
+			assertTrue(foundPair, pair[0] + " deve aparecer no perigo " + pair[1]);
+		}
+	}
+
+	@Test
+	void rendersRequestedAlpesHazardImages() throws Exception {
+		String html = mockMvc.perform(get("/biomas/alpes"))
+				.andExpect(status().isOk())
+				.andReturn()
+				.getResponse()
+				.getContentAsString();
+		String[][] imageTitlePairs = {
+				{ "imgImage293.webp", "Tempestade de neve" },
+				{ "imgImage253.webp", "Pedras de gelo" },
+				{ "imgImage265.webp", "Gêiser" },
+				{ "imgImage294.webp", "Pingentes de gelo" },
+				{ "imgImage254.webp", "Vagens de luz" }
+		};
+
+		for (String[] pair : imageTitlePairs) {
+			Matcher articles = Pattern.compile("(?s)<article class=\"danger-row\">.*?</article>").matcher(html);
+			boolean foundPair = false;
+			while (articles.find()) {
+				String article = articles.group();
+				if (article.contains(pair[0]) && article.contains(pair[1])) {
+					foundPair = true;
+					break;
+				}
+			}
+			assertTrue(foundPair, pair[0] + " deve aparecer no perigo " + pair[1]);
+		}
+	}
+
+	@Test
+	void rendersSwappedNadirImagesForSoulsAndFalseCoast() throws Exception {
+		String html = mockMvc.perform(get("/biomas/nadir"))
+				.andExpect(status().isOk())
+				.andReturn()
+				.getResponse()
+				.getContentAsString();
+		String[][] imageTitlePairs = {
+				{ "/images/biome-pages/nadir/falsa-costa.webp", "Almas Perdidas" },
+				{ "/images/biome-pages/nadir/almas-perdidas.webp", "Falsa Costa" }
+		};
+
+		for (String[] pair : imageTitlePairs) {
+			Matcher articles = Pattern.compile("(?s)<article class=\"danger-row\">.*?</article>").matcher(html);
+			boolean foundPair = false;
+			while (articles.find()) {
+				String article = articles.group();
+				if (article.contains(pair[0]) && article.contains(pair[1])) {
+					foundPair = true;
+					break;
+				}
+			}
+			assertTrue(foundPair, pair[0] + " deve aparecer em " + pair[1]);
+		}
+	}
+
+	@Test
+	void removesPoisonousBombMushroomCardFromCaldeira() throws Exception {
+		String html = mockMvc.perform(get("/biomas/caldeira"))
+				.andExpect(status().isOk())
+				.andReturn()
+				.getResponse()
+				.getContentAsString();
+		Matcher articles = Pattern.compile("(?s)<article class=\"danger-row\">.*?</article>").matcher(html);
+		boolean eruptionsImageFound = false;
+		while (articles.find()) {
+			String article = articles.group();
+			if (article.contains("imgImage220.webp") && article.contains("Erupções")) {
+				eruptionsImageFound = true;
+				break;
+			}
+		}
+		assertTrue(eruptionsImageFound, "Erupções deve manter a imagem que veio do perigo removido");
+		assertFalse(html.contains("Cogumelo-bomba venenoso"));
+		assertFalse(html.contains("Uma aproximação descuidada pode liberar veneno."));
+		assertFalse(html.contains("/images/biome-pages/caldeira/erupcao.webp"));
 	}
 
 	@Test
