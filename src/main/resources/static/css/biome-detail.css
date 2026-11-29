@@ -77,6 +77,15 @@
   background: #151515;
 }
 
+.biome-title-frame::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.18));
+}
+
 .biome-title-art,
 .biome-title-overlay {
   position: absolute;
