@@ -29,6 +29,9 @@ public class Postagem {
 	@Column(nullable = false, length = AUTOR_MAX)
 	private String autor;
 
+	@Column(name = "dono_id")
+	private Long donoId;
+
 	@Column(nullable = false, length = TEXTO_MAX)
 	private String texto;
 
@@ -72,6 +75,14 @@ public class Postagem {
 
 	public String getAutor() {
 		return autor;
+	}
+
+	public Long getDonoId() {
+		return donoId;
+	}
+
+	public void setDonoId(Long donoId) {
+		this.donoId = donoId;
 	}
 
 	public String getTexto() {

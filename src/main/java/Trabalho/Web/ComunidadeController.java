@@ -77,6 +77,7 @@ public class ComunidadeController {
 		}
 
 		Postagem postagem = new Postagem(autorFormatado(nomeUsuario), form.getTexto().strip());
+		postagem.setDonoId(usuarioIdLogado(session));
 		if (imagem != null) {
 			postagem.setImagemEnviada(imagens.save(imagem));
 		}
@@ -86,12 +87,16 @@ public class ComunidadeController {
 	}
 
 	private static String nomeUsuarioLogado(HttpSession session) {
-		Object id = session.getAttribute("usuarioLogadoId");
 		Object nome = session.getAttribute("usuarioLogadoNome");
-		if (id == null || !(nome instanceof String nomeUsuario) || nomeUsuario.isBlank()) {
+		if (usuarioIdLogado(session) == null || !(nome instanceof String nomeUsuario) || nomeUsuario.isBlank()) {
 			return null;
 		}
 		return nomeUsuario;
+	}
+
+	private static Long usuarioIdLogado(HttpSession session) {
+		Object id = session.getAttribute("usuarioLogadoId");
+		return id instanceof Long usuarioId ? usuarioId : null;
 	}
 
 	private static String autorFormatado(String nomeUsuario) {
@@ -143,10 +148,13 @@ public class ComunidadeController {
 		return alteradas > 0;
 	}
 
-	/** Apaga uma postagem (e a imagem enviada com ela). Por enquanto qualquer pessoa pode apagar: é só para testes. */
+	/** Apaga uma postagem e a imagem enviada com ela, somente quando a sessão pertence ao dono. */
 	@PostMapping("/comunidade/postagens/{id}/apagar")
-	public String apagar(@PathVariable Long id, RedirectAttributes redirect) {
-		if (postagens.existsById(id)) {
+	public String apagar(@PathVariable Long id, HttpSession session, RedirectAttributes redirect) {
+		Long usuarioId = usuarioIdLogado(session);
+		if (usuarioId != null && postagens.findById(id)
+				.filter(postagem -> usuarioId.equals(postagem.getDonoId()))
+				.isPresent()) {
 			postagens.deleteById(id);
 			redirect.addFlashAttribute("apagada", true);
 		}

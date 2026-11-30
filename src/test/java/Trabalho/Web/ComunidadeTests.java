@@ -48,7 +48,22 @@ class ComunidadeTests {
 				.andExpect(content().string(containsString("@Lukitos")))
 				.andExpect(content().string(containsString("Bela equipe, tomara que chegem ao topo")))
 				.andExpect(content().string(containsString("@richetimber")))
+				.andExpect(content().string(not(containsString("post-delete"))))
 				.andExpect(content().string(containsString("href=\"/comunidade/nova-postagem\"")));
+	}
+
+	@Test
+	void mostraOpcaoDeApagarApenasParaDonoDaPostagem() throws Exception {
+		mockMvc.perform(post("/comunidade/nova-postagem").session(usuarioLogado("proprietario"))
+				.param("texto", "Postagem do dono"))
+				.andExpect(status().is3xxRedirection());
+
+		Postagem alvo = maisRecente();
+		String acaoApagar = "action=\"/comunidade/postagens/" + alvo.getId() + "/apagar\"";
+		mockMvc.perform(get("/comunidade").session(usuarioLogado("proprietario")))
+				.andExpect(content().string(containsString(acaoApagar)));
+		mockMvc.perform(get("/comunidade").session(usuarioLogado(2L, "proprietario")))
+				.andExpect(content().string(not(containsString(acaoApagar))));
 	}
 
 	@Test
@@ -162,18 +177,71 @@ class ComunidadeTests {
 
 	@Test
 	void apagaUmaPostagem() throws Exception {
-		Postagem alvo = postagens.findAllByOrderByCriadaEmDesc().get(0);
+		mockMvc.perform(post("/comunidade/nova-postagem").session(usuarioLogado("proprietario"))
+				.param("texto", "Postagem do dono"))
+				.andExpect(status().is3xxRedirection());
 
-		mockMvc.perform(get("/comunidade"))
+		Postagem alvo = maisRecente();
+		mockMvc.perform(get("/comunidade").session(usuarioLogado("proprietario")))
 				.andExpect(content().string(containsString("action=\"/comunidade/postagens/" + alvo.getId() + "/apagar\"")));
 
-		mockMvc.perform(post("/comunidade/postagens/{id}/apagar", alvo.getId()))
+		mockMvc.perform(post("/comunidade/postagens/{id}/apagar", alvo.getId()).session(usuarioLogado("proprietario")))
 				.andExpect(status().is3xxRedirection())
 				.andExpect(redirectedUrl("/comunidade"))
 				.andExpect(flash().attribute("apagada", true));
 
-		assertEquals(1, postagens.count());
+		assertEquals(2, postagens.count());
 		assertTrue(postagens.findById(alvo.getId()).isEmpty());
+	}
+
+	@Test
+	void naoApagaPostagemQuandoUsuarioDiferenteTenta() throws Exception {
+		mockMvc.perform(post("/comunidade/nova-postagem").session(usuarioLogado("mesmo_nome"))
+				.param("texto", "Postagem protegida"))
+				.andExpect(status().is3xxRedirection());
+		Postagem alvo = maisRecente();
+
+		var resultado = mockMvc.perform(post("/comunidade/postagens/{id}/apagar", alvo.getId())
+				.session(usuarioLogado(2L, "mesmo_nome")))
+				.andExpect(status().is3xxRedirection())
+				.andExpect(redirectedUrl("/comunidade"))
+				.andReturn();
+
+		assertTrue(resultado.getFlashMap().get("apagada") == null);
+		assertTrue(postagens.findById(alvo.getId()).isPresent());
+		assertEquals(3, postagens.count());
+	}
+
+	@Test
+	void visitanteNaoApagaPostagem() throws Exception {
+		mockMvc.perform(post("/comunidade/nova-postagem").session(usuarioLogado("proprietario"))
+				.param("texto", "Postagem protegida"))
+				.andExpect(status().is3xxRedirection());
+		Postagem alvo = maisRecente();
+
+		var resultado = mockMvc.perform(post("/comunidade/postagens/{id}/apagar", alvo.getId()))
+				.andExpect(status().is3xxRedirection())
+				.andExpect(redirectedUrl("/comunidade"))
+				.andReturn();
+
+		assertTrue(resultado.getFlashMap().get("apagada") == null);
+		assertTrue(postagens.findById(alvo.getId()).isPresent());
+		assertEquals(3, postagens.count());
+	}
+
+	@Test
+	void postagemAntigaSemDonoNaoPodeSerApagada() throws Exception {
+		Postagem alvo = maisRecente();
+
+		var resultado = mockMvc.perform(post("/comunidade/postagens/{id}/apagar", alvo.getId())
+				.session(usuarioLogado("qualquer_usuario")))
+				.andExpect(status().is3xxRedirection())
+				.andExpect(redirectedUrl("/comunidade"))
+				.andReturn();
+
+		assertTrue(resultado.getFlashMap().get("apagada") == null);
+		assertTrue(postagens.findById(alvo.getId()).isPresent());
+		assertEquals(2, postagens.count());
 	}
 
 	@Test
@@ -336,9 +404,17 @@ class ComunidadeTests {
 				.andExpect(status().is3xxRedirection());
 		assertEquals(1, imagens.count());
 
-		mockMvc.perform(post("/comunidade/postagens/{id}/apagar", maisRecente().getId()))
-				.andExpect(status().is3xxRedirection());
+		Postagem alvo = maisRecente();
+		var resultado = mockMvc.perform(post("/comunidade/postagens/{id}/apagar", alvo.getId())
+				.session(usuarioLogado(2L, "teste")))
+				.andExpect(status().is3xxRedirection())
+				.andReturn();
+		assertTrue(resultado.getFlashMap().get("apagada") == null);
+		assertEquals(1, imagens.count());
 
+		mockMvc.perform(post("/comunidade/postagens/{id}/apagar", alvo.getId()).session(usuarioLogado("teste")))
+				.andExpect(status().is3xxRedirection())
+				.andExpect(flash().attribute("apagada", true));
 		assertEquals(0, imagens.count());
 		assertEquals(2, postagens.count());
 	}
@@ -350,8 +426,12 @@ class ComunidadeTests {
 	}
 
 	private static MockHttpSession usuarioLogado(String nome) {
+		return usuarioLogado(1L, nome);
+	}
+
+	private static MockHttpSession usuarioLogado(Long id, String nome) {
 		MockHttpSession session = new MockHttpSession();
-		session.setAttribute("usuarioLogadoId", 1L);
+		session.setAttribute("usuarioLogadoId", id);
 		session.setAttribute("usuarioLogadoNome", nome);
 		return session;
 	}
