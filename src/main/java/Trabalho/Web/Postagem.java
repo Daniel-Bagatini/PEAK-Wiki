@@ -19,7 +19,7 @@ import jakarta.persistence.Table;
 @Table(name = "postagens")
 public class Postagem {
 
-	public static final int AUTOR_MAX = 30;
+	public static final int AUTOR_MAX = 51;
 	public static final int TEXTO_MAX = 500;
 
 	@Id
@@ -28,6 +28,9 @@ public class Postagem {
 
 	@Column(nullable = false, length = AUTOR_MAX)
 	private String autor;
+
+	@Column(name = "dono_id")
+	private Long donoId;
 
 	@Column(nullable = false, length = TEXTO_MAX)
 	private String texto;
@@ -72,6 +75,14 @@ public class Postagem {
 
 	public String getAutor() {
 		return autor;
+	}
+
+	public Long getDonoId() {
+		return donoId;
+	}
+
+	public void setDonoId(Long donoId) {
+		this.donoId = donoId;
 	}
 
 	public String getTexto() {

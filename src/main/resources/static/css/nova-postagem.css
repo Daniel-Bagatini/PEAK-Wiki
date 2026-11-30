@@ -33,6 +33,18 @@
   font-size: 1rem;
 }
 
+.new-post-account-name {
+  margin: 0;
+  padding: 10px 12px;
+  border: 2px solid #bbb;
+  border-radius: 8px;
+  background: #fff;
+  color: #1b1b1b;
+  font-family: "Nunito Sans", sans-serif;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
 .new-post-field textarea {
   resize: vertical;
 }
