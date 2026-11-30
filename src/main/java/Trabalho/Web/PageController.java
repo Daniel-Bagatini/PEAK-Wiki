@@ -25,16 +25,6 @@ public class PageController {
 		return "biome-detail";
 	}
 
-	@GetMapping("/login")
-	public String login() {
-		return "login";
-	}
-
-	@GetMapping({ "/cadastro", "/cadastrar" })
-	public String cadastro() {
-		return "cadastro";
-	}
-
 	@GetMapping({ "/recuperar-senha", "/esqueci-senha" })
 	public String recuperarSenha() {
 		return "recuperar-senha";

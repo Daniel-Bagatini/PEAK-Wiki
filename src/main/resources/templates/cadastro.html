@@ -23,15 +23,15 @@
       <h1 id="register-title">Criar conta</h1>
       <p class="login-lead">Novo escalador</p>
 
-      <form class="login-form" id="register-form" method="post" action="#" novalidate>
+      <form class="login-form" id="register-form" method="post" th:action="@{/cadastro}" novalidate>
         <label class="field" for="username">
           <span>Nome de usuário</span>
-          <input id="username" name="username" type="text" placeholder="Como você quer ser chamado" autocomplete="username" minlength="3" required>
+          <input id="username" name="username" type="text" th:value="${username}" placeholder="Como você quer ser chamado" autocomplete="username" minlength="3" required>
         </label>
 
         <label class="field" for="email">
           <span>E-mail</span>
-          <input id="email" name="email" type="email" placeholder="seu@email.com" autocomplete="email" required>
+          <input id="email" name="email" type="email" th:value="${email}" placeholder="seu@email.com" autocomplete="email" required>
         </label>
 
         <div class="field-row">
@@ -46,6 +46,7 @@
           </label>
         </div>
 
+        <p class="form-message" role="alert" th:if="${erro}" th:text="${erro}"></p>
         <p class="form-message" id="register-message" role="alert" hidden></p>
 
         <label class="remember-me terms" for="terms">
