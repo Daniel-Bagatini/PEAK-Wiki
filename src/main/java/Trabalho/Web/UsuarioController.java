@@ -22,6 +22,7 @@ import jakarta.servlet.http.HttpSession;
 public class UsuarioController {
 
 	private static final Pattern EMAIL_SIMPLES = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
+	private static final String DESTINO_NOVA_POSTAGEM = "/comunidade/nova-postagem";
 
 	private final UsuarioRepository usuarios;
 
@@ -30,7 +31,8 @@ public class UsuarioController {
 	}
 
 	@GetMapping("/login")
-	public String login() {
+	public String login(@RequestParam(defaultValue = "/") String redirectTo, Model model) {
+		model.addAttribute("redirectTo", destinoSeguro(redirectTo));
 		return "login";
 	}
 
@@ -38,8 +40,10 @@ public class UsuarioController {
 	public String autenticar(
 			@RequestParam(defaultValue = "") String email,
 			@RequestParam(defaultValue = "") String password,
+			@RequestParam(defaultValue = "/") String redirectTo,
 			HttpSession session,
 			Model model) {
+		String destino = destinoSeguro(redirectTo);
 		String emailLimpo = email.strip().toLowerCase(Locale.ROOT);
 		Optional<Usuario> encontrado = emailLimpo.isEmpty()
 				? Optional.empty()
@@ -48,13 +52,14 @@ public class UsuarioController {
 		if (encontrado.isEmpty() || password.isEmpty() || !encontrado.get().getSenha().equals(hashSenha(password))) {
 			model.addAttribute("erro", "E-mail ou senha inválidos.");
 			model.addAttribute("email", emailLimpo);
+			model.addAttribute("redirectTo", destino);
 			return "login";
 		}
 
 		Usuario usuario = encontrado.get();
 		session.setAttribute("usuarioLogadoId", usuario.getId());
 		session.setAttribute("usuarioLogadoNome", usuario.getNome());
-		return "redirect:/";
+		return "redirect:" + destino;
 	}
 
 	@GetMapping({ "/cadastro", "/cadastrar" })
@@ -110,6 +115,10 @@ public class UsuarioController {
 			return "Já existe uma conta cadastrada com este e-mail.";
 		}
 		return null;
+	}
+
+	private static String destinoSeguro(String destino) {
+		return DESTINO_NOVA_POSTAGEM.equals(destino) ? DESTINO_NOVA_POSTAGEM : "/";
 	}
 
 	private static String hashSenha(String senha) {

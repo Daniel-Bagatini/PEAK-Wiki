@@ -22,11 +22,8 @@
     <form class="new-post-form" th:action="@{/comunidade/nova-postagem}" th:object="${form}" method="post"
           enctype="multipart/form-data" novalidate>
       <div class="new-post-field">
-        <label for="autor">Apelido</label>
-        <input id="autor" type="text" th:field="*{autor}" placeholder="@seu_apelido"
-               maxlength="30"
-               th:classappend="${#fields.hasErrors('autor')} ? 'is-invalid'" required>
-        <p class="new-post-error" th:if="${#fields.hasErrors('autor')}" th:errors="*{autor}">Erro</p>
+        <span class="new-post-label">Usuário</span>
+        <p class="new-post-account-name" th:text="${nomeAutor}">@seu_usuário</p>
       </div>
 
       <div class="new-post-field">

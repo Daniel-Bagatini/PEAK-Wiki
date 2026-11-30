@@ -19,7 +19,7 @@ import jakarta.persistence.Table;
 @Table(name = "postagens")
 public class Postagem {
 
-	public static final int AUTOR_MAX = 30;
+	public static final int AUTOR_MAX = 51;
 	public static final int TEXTO_MAX = 500;
 
 	@Id

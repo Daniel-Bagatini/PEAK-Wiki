@@ -22,6 +22,7 @@ import javax.imageio.ImageIO;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -52,18 +53,37 @@ class ComunidadeTests {
 
 	@Test
 	void mostraOFormularioDeNovaPostagem() throws Exception {
-		mockMvc.perform(get("/comunidade/nova-postagem"))
+		mockMvc.perform(get("/comunidade/nova-postagem").session(usuarioLogado("Teste")))
 				.andExpect(status().isOk())
 				.andExpect(view().name("nova-postagem"))
-				.andExpect(content().string(containsString("name=\"autor\"")))
+				.andExpect(content().string(containsString("@Teste")))
+				.andExpect(content().string(not(containsString("name=\"autor\""))))
 				.andExpect(content().string(containsString("name=\"texto\"")))
 				.andExpect(content().string(containsString("/css/site.css")))
 				.andExpect(content().string(containsString("Siga os criadores da página no Discord")));
 	}
 
 	@Test
-	void publicaUmaPostagemEMostraNoTopoDoFeed() throws Exception {
+	void visitanteVaiAoLoginComRetornoParaONovoPost() throws Exception {
+		mockMvc.perform(get("/comunidade/nova-postagem"))
+				.andExpect(status().is3xxRedirection())
+				.andExpect(redirectedUrl("/login?redirectTo=%2Fcomunidade%2Fnova-postagem"));
+	}
+
+	@Test
+	void visitanteNaoPodePublicarDiretamente() throws Exception {
 		mockMvc.perform(post("/comunidade/nova-postagem")
+				.param("autor", "falsificador")
+				.param("texto", "Postagem não autorizada"))
+				.andExpect(status().is3xxRedirection())
+				.andExpect(redirectedUrl("/login?redirectTo=%2Fcomunidade%2Fnova-postagem"));
+
+		assertEquals(2, postagens.count());
+	}
+
+	@Test
+	void publicaUmaPostagemEMostraNoTopoDoFeed() throws Exception {
+		mockMvc.perform(post("/comunidade/nova-postagem").session(usuarioLogado("escalador_123"))
 				.param("autor", "  escalador_123 ")
 				.param("texto", "Levem cordas extras para os Alpes!"))
 				.andExpect(status().is3xxRedirection())
@@ -86,11 +106,11 @@ class ComunidadeTests {
 
 	@Test
 	void textoCurtoGanhaFonteMaior() throws Exception {
-		mockMvc.perform(post("/comunidade/nova-postagem")
+		mockMvc.perform(post("/comunidade/nova-postagem").session(usuarioLogado("curto"))
 				.param("autor", "curto")
 				.param("texto", "Bom dia, escaladores!"))
 				.andExpect(status().is3xxRedirection());
-		mockMvc.perform(post("/comunidade/nova-postagem")
+		mockMvc.perform(post("/comunidade/nova-postagem").session(usuarioLogado("longo"))
 				.param("autor", "longo")
 				.param("texto", "Um texto bem maior que quarenta caracteres para a fonte não crescer."))
 				.andExpect(status().is3xxRedirection());
@@ -104,20 +124,33 @@ class ComunidadeTests {
 
 	@Test
 	void recusaPostagemVaziaEMostraOsErros() throws Exception {
-		mockMvc.perform(post("/comunidade/nova-postagem")
+		mockMvc.perform(post("/comunidade/nova-postagem").session(usuarioLogado("teste"))
 				.param("autor", "")
 				.param("texto", "   "))
 				.andExpect(status().isOk())
 				.andExpect(view().name("nova-postagem"))
-				.andExpect(content().string(containsString("Informe um apelido.")))
 				.andExpect(content().string(containsString("Escreva alguma coisa para publicar.")));
 
 		assertEquals(2, postagens.count());
 	}
 
 	@Test
+	void usaNomeDaContaComoAutorEIgnoraNomeEnviadoPeloFormulario() throws Exception {
+		String nome = "a".repeat(50);
+
+		mockMvc.perform(post("/comunidade/nova-postagem").session(usuarioLogado(nome))
+				.param("autor", "nome_falsificado")
+				.param("texto", "Publicação da conta autenticada"))
+				.andExpect(status().is3xxRedirection())
+				.andExpect(redirectedUrl("/comunidade"));
+
+		assertEquals("@" + nome, maisRecente().getAutor());
+		assertEquals(51, maisRecente().getAutor().length());
+	}
+
+	@Test
 	void escapaHtmlNoTextoDaPostagem() throws Exception {
-		mockMvc.perform(post("/comunidade/nova-postagem")
+		mockMvc.perform(post("/comunidade/nova-postagem").session(usuarioLogado("teste"))
 				.param("autor", "teste")
 				.param("texto", "<script>alert('oi')</script>"))
 				.andExpect(status().is3xxRedirection());
@@ -218,7 +251,7 @@ class ComunidadeTests {
 
 	@Test
 	void oFormularioPermiteEnviarImagem() throws Exception {
-		mockMvc.perform(get("/comunidade/nova-postagem"))
+		mockMvc.perform(get("/comunidade/nova-postagem").session(usuarioLogado("teste")))
 				.andExpect(content().string(containsString("enctype=\"multipart/form-data\"")))
 				.andExpect(content().string(containsString("type=\"file\"")))
 				.andExpect(content().string(containsString("name=\"imagem\"")))
@@ -229,7 +262,7 @@ class ComunidadeTests {
 	void publicaComImagemHdEMostraNoFeed() throws Exception {
 		MockMultipartFile arquivo = new MockMultipartFile("imagem", "foto.png", "image/png", png(1280, 720));
 
-		mockMvc.perform(multipart("/comunidade/nova-postagem")
+		mockMvc.perform(multipart("/comunidade/nova-postagem").session(usuarioLogado("fotografa"))
 				.file(arquivo)
 				.param("autor", "fotografa")
 				.param("texto", "Olha essa vista do pico!"))
@@ -258,7 +291,7 @@ class ComunidadeTests {
 
 	@Test
 	void aceitaImagemEmPeAte720Por1280() throws Exception {
-		mockMvc.perform(multipart("/comunidade/nova-postagem")
+		mockMvc.perform(multipart("/comunidade/nova-postagem").session(usuarioLogado("teste"))
 				.file(new MockMultipartFile("imagem", "pe.png", "image/png", png(720, 1280)))
 				.param("autor", "teste")
 				.param("texto", "Foto em pé"))
@@ -270,7 +303,7 @@ class ComunidadeTests {
 
 	@Test
 	void recusaImagemMaiorQueHd() throws Exception {
-		mockMvc.perform(multipart("/comunidade/nova-postagem")
+		mockMvc.perform(multipart("/comunidade/nova-postagem").session(usuarioLogado("teste"))
 				.file(new MockMultipartFile("imagem", "grande.png", "image/png", png(1281, 720)))
 				.param("autor", "teste")
 				.param("texto", "Imagem grande demais"))
@@ -284,7 +317,7 @@ class ComunidadeTests {
 
 	@Test
 	void recusaArquivoQueNaoEImagem() throws Exception {
-		mockMvc.perform(multipart("/comunidade/nova-postagem")
+		mockMvc.perform(multipart("/comunidade/nova-postagem").session(usuarioLogado("teste"))
 				.file(new MockMultipartFile("imagem", "virus.png", "image/png", "<script>oi</script>".getBytes()))
 				.param("autor", "teste")
 				.param("texto", "Arquivo falso"))
@@ -296,7 +329,7 @@ class ComunidadeTests {
 
 	@Test
 	void apagarPostagemApagaASuaImagem() throws Exception {
-		mockMvc.perform(multipart("/comunidade/nova-postagem")
+		mockMvc.perform(multipart("/comunidade/nova-postagem").session(usuarioLogado("teste"))
 				.file(new MockMultipartFile("imagem", "foto.png", "image/png", png(640, 360)))
 				.param("autor", "teste")
 				.param("texto", "Vai sumir"))
@@ -314,5 +347,12 @@ class ComunidadeTests {
 	void imagemQueNaoExisteDa404() throws Exception {
 		mockMvc.perform(get("/comunidade/imagens/{id}", 999999))
 				.andExpect(status().isNotFound());
+	}
+
+	private static MockHttpSession usuarioLogado(String nome) {
+		MockHttpSession session = new MockHttpSession();
+		session.setAttribute("usuarioLogadoId", 1L);
+		session.setAttribute("usuarioLogadoNome", nome);
+		return session;
 	}
 }

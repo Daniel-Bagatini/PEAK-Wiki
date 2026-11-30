@@ -121,4 +121,45 @@ class UsuarioTests {
 
 		assertTrue(usuarios.existsByEmailIgnoreCase("MARIA@PEAK.COM"));
 	}
+
+	@Test
+	void loginRetornaAoFormularioDePostagemSolicitado() throws Exception {
+		mockMvc.perform(post("/cadastro")
+				.param("username", "Maria")
+				.param("email", "maria@peak.com")
+				.param("password", "segredo123")
+				.param("passwordConfirm", "segredo123")
+				.param("terms", "true"))
+				.andExpect(status().is3xxRedirection());
+
+		mockMvc.perform(get("/login").param("redirectTo", "/comunidade/nova-postagem"))
+				.andExpect(status().isOk())
+				.andExpect(content().string(containsString(
+						"name=\"redirectTo\" value=\"/comunidade/nova-postagem\"")));
+
+		mockMvc.perform(post("/login")
+				.param("email", "maria@peak.com")
+				.param("password", "segredo123")
+				.param("redirectTo", "/comunidade/nova-postagem"))
+				.andExpect(status().is3xxRedirection())
+				.andExpect(redirectedUrl("/comunidade/nova-postagem"));
+	}
+
+	@Test
+	void loginNaoRedirecionaParaDestinoExterno() throws Exception {
+		mockMvc.perform(post("/cadastro")
+				.param("username", "Maria")
+				.param("email", "maria@peak.com")
+				.param("password", "segredo123")
+				.param("passwordConfirm", "segredo123")
+				.param("terms", "true"))
+				.andExpect(status().is3xxRedirection());
+
+		mockMvc.perform(post("/login")
+				.param("email", "maria@peak.com")
+				.param("password", "segredo123")
+				.param("redirectTo", "//example.com"))
+				.andExpect(status().is3xxRedirection())
+				.andExpect(redirectedUrl("/"));
+	}
 }
